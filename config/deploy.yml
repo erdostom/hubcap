@@ -34,7 +34,7 @@ builder:
 
 # All proxy domains must have DNS A records pointing at this server before first
 # boot — kamal-proxy provisions Let's Encrypt certificates for them.
-x-server: &server 2.29.136.77
+x-server: &server monitoring.sykapp.com
 
 servers:
   - *server
@@ -43,7 +43,7 @@ servers:
 # images are public, but a (free) account avoids anonymous pull rate limits.
 registry:
   server: docker.io
-  username: slaac
+  username: [KAMAL_REGISTRY_USERNAME]
   password: [KAMAL_REGISTRY_PASSWORD]
 
 ssh:
@@ -147,7 +147,7 @@ accessories:
     volumes:
       - signoz_sqlite:/var/lib/signoz/
     proxy:
-      host: signoz.hubcap.lsepsi.hu
+      host: monitoring.sykapp.com
       app_port: 8080
       ssl: true
       response_timeout: 120
@@ -194,7 +194,7 @@ accessories:
     files:
       - caddy/otel-gateway.Caddyfile:/etc/caddy/Caddyfile:ro
     proxy:
-      host: otel.signoz.hubcap.lsepsi.hu
+      host: otel.monitoring.sykapp.com
       app_port: 80
       ssl: true
       response_timeout: 120
@@ -254,7 +254,7 @@ accessories:
       --disable-write-exception --listen=128
     env:
       clear:
-        GLITCHTIP_DOMAIN: https://glitchtip.hubcap.lsepsi.hu
+        GLITCHTIP_DOMAIN: https://glitchtip.monitoring.sykapp.com
         DEFAULT_FROM_EMAIL: noreply@example.com
         REDIS_URL: redis://glitchtip-redis:6379/0
         CELERY_WORKER_AUTOSCALE: "1,3"
@@ -265,7 +265,7 @@ accessories:
         - SECRET_KEY:GLITCHTIP_SECRET_KEY
         - EMAIL_URL:GLITCHTIP_EMAIL_URL
     proxy:
-      host: glitchtip.hubcap.lsepsi.hu
+      host: glitchtip.monitoring.sykapp.com
       app_port: 8080
       ssl: true
       response_timeout: 120
@@ -281,7 +281,7 @@ accessories:
     cmd: ./bin/run-celery-with-beat.sh
     env:
       clear:
-        GLITCHTIP_DOMAIN: https://glitchtip.hubcap.lsepsi.hu
+        GLITCHTIP_DOMAIN: https://glitchtip.monitoring.sykapp.com
         DEFAULT_FROM_EMAIL: noreply@example.com
         REDIS_URL: redis://glitchtip-redis:6379/0
         CELERY_WORKER_AUTOSCALE: "1,3"

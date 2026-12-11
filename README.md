@@ -14,17 +14,17 @@ See [AGENTS.md](AGENTS.md) for full architecture details and project structure.
 
 > A legacy `docker-compose.yml` setup is kept for reference; new deployments should use Kamal.
 
-## Deployment
+## Setup
 
 Hubcap deploys with [Kamal](https://kamal-deploy.org). Everything runs as Kamal **accessories** (prebuilt upstream images — nothing is built), and `kamal-proxy` replaces Caddy for TLS termination on ports 80/443.
 
-### 0. Install Kamal
+### 1. Install Kamal
 
 ```bash
 gem install kamal        # 2.x; requires Ruby 3.1+ locally
 ```
 
-### 1. Configure
+### 2. Configure
 
 Edit the clear settings directly in **`config/deploy.yml`**: server address,
 registry username, accessory `env.clear` values, and `proxy.host` domains.
@@ -74,21 +74,27 @@ Run the offline configuration check, which uses a mock 1Password CLI:
 ruby test/configuration_test.rb
 ```
 
-### 2. Boot
+### 3. Start the stack
+
+From the Hubcap checkout, run these commands in order:
 
 ```bash
-kamal server bootstrap    # once — installs Docker on the server
-kamal proxy boot          # starts kamal-proxy on ports 80/443
-kamal accessory boot all  # boots every container, in the order defined in config/deploy.yml
+kamal server bootstrap
+kamal proxy boot
+kamal accessory boot all
 ```
 
-Boot order (as defined in `config/deploy.yml`): zookeeper → clickhouse-init (one-shot) → clickhouse → clickhouse-migrator (one-shot, runs the SigNoz schema migrations) → signoz → otel-collector → otel-gateway → glitchtip-db → glitchtip-redis → glitchtip-migrate → glitchtip-web → glitchtip-worker. Every one-shot and long-running container retries until its dependencies are ready, so a slow start self-heals.
+1. `kamal server bootstrap` prepares the server and installs Docker if needed. Run it once per new server.
+2. `kamal proxy boot` starts kamal-proxy on ports 80 and 443 for HTTP routing and TLS.
+3. `kamal accessory boot all` starts the stack in the order defined in `config/deploy.yml` and registers the proxied accessories with kamal-proxy.
+
+Boot order: zookeeper → clickhouse-init (one-shot) → clickhouse → clickhouse-migrator (one-shot, runs the SigNoz schema migrations) → signoz → otel-collector → otel-gateway → glitchtip-db → glitchtip-redis → glitchtip-migrate → glitchtip-web → glitchtip-worker.
 
 Visit the SigNoz and GlitchTip proxy domains to create your accounts. `ENABLE_USER_REGISTRATION` and `ENABLE_ORGANIZATION_CREATION` under `glitchtip-web.env.clear` start as `"true"` for initial setup — set both to `"false"` afterwards and run `kamal accessory reboot glitchtip-web`.
 
 Firewall port 4318 to only accept connections from your Rails app servers. No other ports besides 80/443 need to be public.
 
-### 3. Day-2 operations
+## Day-2 operations
 
 ```bash
 kamal accessory logs signoz -f         # follow SigNoz UI logs
@@ -102,7 +108,7 @@ Bumping an image version: edit the `image:` in `config/deploy.yml`, then `kamal 
 
 > **Note:** do not run `kamal deploy` — Hubcap runs prebuilt images and is managed entirely through `kamal accessory` commands.
 
-### 4. Cutover from the legacy docker-compose setup
+## Cutover from the legacy docker-compose setup
 
 1. Back up volumes on the old server (ClickHouse, `signoz_sqlite`, `glitchtip_db_data`) with `docker run --rm -v <vol>:/data -v $PWD:/backup alpine tar czf /backup/<vol>.tgz /data`.
 2. Boot the new server per the steps above (fresh server — no volume migration needed).
