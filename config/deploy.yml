@@ -141,9 +141,13 @@ accessories:
       clear:
         SIGNOZ_ALERTMANAGER_PROVIDER: signoz
         SIGNOZ_TELEMETRYSTORE_CLICKHOUSE_DSN: tcp://signoz-clickhouse:9000
+        # Optional recovery admin. The existing organization has no name.
+        # Before enabling, also uncomment the password under secret below.
+        # SigNoz rejects startup unless it has 12+ characters, upper and lower
+        # case, a digit and a supported symbol (e.g. !).
         SIGNOZ_USER_ROOT_ENABLED: "true"
         SIGNOZ_USER_ROOT_EMAIL: tamas@hey.com
-        SIGNOZ_USER_ROOT_ORG_NAME: Stryker
+        SIGNOZ_USER_ROOT_ORG_ID: "01a2570b-d5ff-7f1f-aa37-c6e3ba586ab1"
         SIGNOZ_SQLSTORE_SQLITE_PATH: /var/lib/signoz/signoz.db
       secret:
         - SIGNOZ_TOKENIZER_JWT_SECRET
