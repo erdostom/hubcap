@@ -141,9 +141,13 @@ accessories:
       clear:
         SIGNOZ_ALERTMANAGER_PROVIDER: signoz
         SIGNOZ_TELEMETRYSTORE_CLICKHOUSE_DSN: tcp://signoz-clickhouse:9000
+        SIGNOZ_USER_ROOT_ENABLED: "true"
+        SIGNOZ_USER_ROOT_EMAIL: tamas@hey.com
+        SIGNOZ_USER_ROOT_ORG_NAME: Stryker
         SIGNOZ_SQLSTORE_SQLITE_PATH: /var/lib/signoz/signoz.db
       secret:
         - SIGNOZ_TOKENIZER_JWT_SECRET
+        - SIGNOZ_USER_ROOT_PASSWORD
     volumes:
       - signoz_sqlite:/var/lib/signoz/
     proxy:
