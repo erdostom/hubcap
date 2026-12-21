@@ -10,20 +10,134 @@ See [AGENTS.md](AGENTS.md) for full architecture details and project structure.
 |---|---|
 | **SigNoz** | APM: traces, metrics dashboards, logs, alerting |
 | **GlitchTip** | Exception tracking, uptime monitoring |
-| **Caddy** | Reverse proxy with automatic TLS |
+| **kamal-proxy** | TLS termination + reverse proxy (via Kamal) |
 
-## Deployment
+> A legacy `docker-compose.yml` setup is kept for reference; new deployments should use Kamal.
+
+## Setup
+
+Hubcap deploys with [Kamal](https://kamal-deploy.org). Everything runs as Kamal **accessories** (prebuilt upstream images — nothing is built), and `kamal-proxy` replaces Caddy for TLS termination on ports 80/443.
+
+### 1. Install Kamal
 
 ```bash
-cp .env.example .env
-# fill in .env — at minimum: SIGNOZ_DOMAIN, GLITCHTIP_DOMAIN,
-#   SIGNOZ_JWT_SECRET, GLITCHTIP_SECRET_KEY, GLITCHTIP_DB_PASSWORD
-docker compose up -d
+gem install kamal        # 2.x; requires Ruby 3.1+ locally
 ```
 
-On first start, SigNoz runs its own DB migrations automatically. Visit `https://<SIGNOZ_DOMAIN>` and create your admin account.
+### 2. Configure
 
-Firewall ports 4317 and 4318 to only accept connections from your Rails app servers.
+Edit the clear settings directly in **`config/deploy.yml`**: server address,
+registry username, accessory `env.clear` values, and `proxy.host` domains.
+The deployment file is plain YAML.
+
+Keep private values in **1Password**. Install the [1Password CLI](https://developer.1password.com/docs/cli/)
+and enable its desktop-app integration or sign in to your account.
+
+The `kamal secrets fetch` command in **`.kamal/secrets`** selects account
+`my.1password.com` and vault/item **`hubcap/deployment`**. Create the item with
+these five concealed fields, using the names exactly:
+
+| Field | Value |
+|---|---|
+| `KAMAL_REGISTRY_PASSWORD` | Docker Hub access token |
+| `SIGNOZ_TOKENIZER_JWT_SECRET` | SigNoz JWT signing secret |
+| `GLITCHTIP_SECRET_KEY` | GlitchTip's Django signing secret |
+| `GLITCHTIP_POSTGRES_PASSWORD` | GlitchTip PostgreSQL password |
+| `GLITCHTIP_EMAIL_URL` | SMTP URL, or `consolemail://` for email written to container logs |
+
+`.kamal/secrets` generates `GLITCHTIP_DATABASE_URL` from
+`GLITCHTIP_POSTGRES_PASSWORD`. No `GLITCHTIP_DATABASE_URL` field is needed in
+1Password. The URL's user and database name must match the PostgreSQL accessory's
+`env.clear` settings.
+Changing the secret does not rotate the password inside an existing PostgreSQL
+database; update the database role as well when rotating it.
+
+For the existing deployment, copy the current values from the gitignored
+`.kamal/secrets.local` migration copy. Remove that copy after importing and
+verifying the secrets. For a fresh deployment, `openssl rand -hex 32` generates
+a suitable signing secret or database password.
+
+The Git-safe `.kamal/secrets` uses Kamal's native `secrets fetch` and
+`secrets extract` commands. GlitchTip containers receive `GLITCHTIP_SECRET_KEY`
+as `SECRET_KEY` and `GLITCHTIP_DATABASE_URL` as `DATABASE_URL`. PostgreSQL receives
+`GLITCHTIP_POSTGRES_PASSWORD` as `POSTGRES_PASSWORD`. Email credentials are
+injected as `EMAIL_URL` for both GlitchTip web and worker containers.
+
+All accessory `proxy.host` domains must have DNS A records pointing at `x-server`
+before first boot — kamal-proxy provisions Let's Encrypt certificates automatically.
+Keep GlitchTip's `GLITCHTIP_DOMAIN` URL in both web and worker `env.clear` settings
+aligned with its public proxy hostname.
+
+Run the offline configuration check, which uses a mock 1Password CLI:
+
+```bash
+ruby test/configuration_test.rb
+```
+
+### 3. Start the stack
+
+From the Hubcap checkout, run these commands in order:
+
+```bash
+kamal server bootstrap
+kamal proxy boot
+kamal accessory boot all
+```
+
+1. `kamal server bootstrap` prepares the server and installs Docker if needed. Run it once per new server.
+2. `kamal proxy boot` starts kamal-proxy on ports 80 and 443 for HTTP routing and TLS.
+3. `kamal accessory boot all` starts the stack in the order defined in `config/deploy.yml` and registers the proxied accessories with kamal-proxy.
+
+Boot order: zookeeper → clickhouse-init (one-shot) → clickhouse → clickhouse-migrator (one-shot, runs the SigNoz schema migrations) → signoz → otel-collector → otel-gateway → glitchtip-db → glitchtip-redis → glitchtip-migrate → glitchtip-web → glitchtip-worker.
+
+Visit the SigNoz and GlitchTip proxy domains to create your accounts. `ENABLE_USER_REGISTRATION` and `ENABLE_ORGANIZATION_CREATION` under `glitchtip-web.env.clear` start as `"true"` for initial setup — set both to `"false"` afterwards and run `kamal accessory reboot glitchtip-web`.
+
+Firewall port 4318 to only accept connections from your Rails app servers. No other ports besides 80/443 need to be public.
+
+## Day-2 operations
+
+```bash
+kamal accessory logs signoz -f         # follow SigNoz UI logs
+kamal accessory logs otel-collector    # collector logs
+kamal accessory reboot signoz          # re-create a container after an image/env/config change
+kamal accessory exec glitchtip-web --reuse -i sh # shell into the running GlitchTip web container
+kamal accessory reboot glitchtip-migrate # re-run GlitchTip DB migrations (one-shot container)
+```
+
+Bumping an image version: edit the `image:` in `config/deploy.yml`, then `kamal accessory reboot <name>` re-pulls and re-creates that container. Uploaded config files (ClickHouse XML, collector YAML, Caddyfile) are re-uploaded on every boot, so config changes just need a `reboot` too.
+
+> **Note:** do not run `kamal deploy` — Hubcap runs prebuilt images and is managed entirely through `kamal accessory` commands.
+
+## Cutover from the legacy docker-compose setup
+
+1. Back up volumes on the old server (ClickHouse, `signoz_sqlite`, `glitchtip_db_data`) with `docker run --rm -v <vol>:/data -v $PWD:/backup alpine tar czf /backup/<vol>.tgz /data`.
+2. Boot the new server per the steps above (fresh server — no volume migration needed).
+3. Create the GlitchTip projects again and point the Rails apps' `SENTRY_DSN` at the new DSNs. The `OTEL_EXPORTER_OTLP_ENDPOINT` (`https://<OTEL_DOMAIN>`) and FluentBit config need no changes.
+4. Once the new server is verified, retire the old one. The legacy reference files are `docker-compose.yml`, `.env.example`, and `caddy/Caddyfile`.
+
+The legacy Compose file uses clear settings from `.env` (copy `.env.example`)
+and the same secret names as Kamal. To run it with secrets fetched from
+1Password, pass the resolved values through the process environment:
+
+```bash
+ruby -rkamal -e '
+  config = Kamal::Configuration.create_from(config_file: Pathname.new("config/deploy.yml"))
+  %w[SIGNOZ_TOKENIZER_JWT_SECRET GLITCHTIP_SECRET_KEY GLITCHTIP_POSTGRES_PASSWORD GLITCHTIP_DATABASE_URL GLITCHTIP_EMAIL_URL].each do |key|
+    ENV[key] = config.secrets[key]
+  end
+  ENV["SECRET_KEY"] = ENV["GLITCHTIP_SECRET_KEY"]
+  ENV["POSTGRES_PASSWORD"] = ENV["GLITCHTIP_POSTGRES_PASSWORD"]
+  ENV["DATABASE_URL"] = ENV["GLITCHTIP_DATABASE_URL"]
+  exec("docker", "compose", *ARGV)
+' -- up -d
+```
+
+    ## Dashboards as code
+
+Keep exported dashboard JSON in `signoz/dashboards/` and preview or apply it with
+`bin/signoz_dashboards [--apply]`. See the
+[dashboard workflow](signoz/dashboards/README.md) for ownership tags, API key setup,
+safe updates, and offline tests.
 
 ## Adding a Rails App
 
@@ -59,7 +173,7 @@ OTEL_EXPORTER_OTLP_ENDPOINT=https://<OTEL_DOMAIN>
 OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
 ```
 
-> **Production recommendation:** Always use HTTPS (`https://<OTEL_DOMAIN>`) with `http/protobuf`. Caddy terminates TLS and proxies to the SigNoz collector on port 4318. For local development or when FluentBit and the collector are on the same Docker network, you can fall back to the direct unencrypted endpoint `http://<hubcap-server>:4318`.
+> **Production recommendation:** Always use HTTPS (`https://<OTEL_DOMAIN>`) with `http/protobuf`. kamal-proxy terminates TLS and proxies to the SigNoz collector on port 4318 (via the internal otel-gateway container). For local development or when FluentBit and the collector are on the same Docker network, you can fall back to the direct unencrypted endpoint `http://<hubcap-server>:4318`.
 
 This auto-instruments HTTP requests, ActiveRecord queries, Sidekiq jobs, Redis, Puma, and external HTTP calls.
 
@@ -166,7 +280,7 @@ When running FluentBit as a Docker container or Kamal accessory, inject them via
     Logs_body_key        log
 ```
 
-> **Production:** Use `Host <OTEL_DOMAIN>` (e.g. `otel.example.com`) with `Tls On` and port `443`. For local development on the same Docker network you can use `Host <hubcap-server>` with `Port 4318`, `Tls Off`, and `Tls.verify Off`.
+> **Production:** Use `Host <OTEL_DOMAIN>` (e.g. `otel.example.com`) with `Tls On` and port `443`. For local development on the same Docker network you can use `Host <hubcap-server>` with `Port 4318`, `Tls Off`, and `Tls.verify Off`. OTLP gRPC is not exposed — use OTLP HTTP.
 
 #### `service-name.lua`
 
