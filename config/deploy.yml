@@ -12,10 +12,10 @@
 #
 # First-time setup:
 #   # Edit the clear settings and domains in this file.
-#   # Create the 1Password fields listed in README.md.
+#   # Create the 1Password fields and host Discord env file described in README.md.
 #   kamal server bootstrap                     # install Docker on the server
 #   kamal proxy boot                           # start kamal-proxy (80/443)
-#   kamal accessory boot all                   # boots every container in order
+#   dotenv -f ../syk/sykpatientsv2/.env kamal accessory boot all
 #
 # Clear settings live here; .kamal/secrets fetches private values from 1Password.
 # =============================================================================
@@ -299,22 +299,23 @@ accessories:
         - EMAIL_URL:GLITCHTIP_EMAIL_URL
 
   # GlitchTip's built-in email recipient notifies team members. This separate
-  # process sends only staging uptime changes to the designated mailbox.
-  patients-staging-mail:
-    service: patients-staging-mail
+  # process sends changes from both Patient Site environments to the listed addresses.
+  patients-mail:
+    service: patients-mail
     image: glitchtip/glitchtip:6
     host: *server
     cmd: python -m uptime_mail
     files:
       - glitchtip/uptime_mail.py:/code/uptime_mail.py:ro
     volumes:
-      - patients_staging_mail_state:/code/uploads
+      - patients_mail_state:/code/uploads
     env:
       clear:
         GLITCHTIP_DOMAIN: https://glitchtip.monitoring.sykapp.com
         UPTIME_ORG: sykpatientsv2
-        UPTIME_PROJECT: sykpatientsv2-staging
-        UPTIME_EMAIL: tamas@hey.com
+        UPTIME_PROJECT: patient-site
+        # Comma-separated recipients. Each receives a separate email.
+        UPTIME_EMAIL: "tamas@hey.com"
         DEFAULT_FROM_EMAIL: Stryker Patients <no-reply@strykercdn.com>
         EMAIL_HOST: smtp.mailgun.org
         EMAIL_PORT: "587"
@@ -325,3 +326,22 @@ accessories:
         - SECRET_KEY:GLITCHTIP_SECRET_KEY
         - EMAIL_HOST_USER:MAILGUN_SMTP_LOGIN
         - EMAIL_HOST_PASSWORD:MAILGUN_SMTP_PASSWORD
+
+  # GlitchTip 6 project alerts cannot filter by event environment.
+  patients-errors:
+    service: patients-errors
+    image: glitchtip/glitchtip:6
+    host: *server
+    cmd: python -m production_errors
+    options:
+      env-file: /root/.kamal/apps/hubcap/env/patients-discord.env
+    files:
+      - glitchtip/production_errors.py:/code/production_errors.py:ro
+    volumes:
+      - patients_error_state:/code/uploads
+    env:
+      clear:
+        GLITCHTIP_DOMAIN: https://glitchtip.monitoring.sykapp.com
+      secret:
+        - DATABASE_URL:GLITCHTIP_DATABASE_URL
+        - SECRET_KEY:GLITCHTIP_SECRET_KEY

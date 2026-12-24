@@ -12,10 +12,20 @@ and reads the Editor service account key from
 `op://Stryker/hubcap/SIGNOZ_SERVICE_ACCOUNT_API_KEY`. Provision that field
 before using the CLI. The default command and the sample use a separate target.
 
-[Patients staging](syk/sykpatientsv2-staging.json) filters HTTP server spans by
-`sykpatientsv2-staging`. It shows p90/p95/p99, traffic, 5xx responses, individual
-requests by descending duration, and routes ranked by p95. For uptime and email
-see [the GlitchTip setup](../../glitchtip/README.md).
+[Patients staging](syk/sykpatientsv2-staging.json) and
+[Patients production](syk/sykpatientsv2-prod.json) filter server spans by
+`sykpatientsv2-staging` and `sykpatientsv2-prod` respectively. Each shows
+p90/p95/p99 latency, traffic, 5xx responses, the slowest requests and routes
+ranked by p95. [Patient Site alerting](../../glitchtip/README.md) covers
+uptime email and production Discord alerts.
+
+[SYK infrastructure](https://monitoring.sykapp.com/dashboard/01a2a946-b5d2-788c-ae60-4f070f539761)
+shows memory usage, available and total RAM, CPU idle time, load, root disk
+usage and network throughput. Run `bin/syk_hostmetrics HOST` from Hubcap to
+install or update the collector for a host. Choose `patientalpha` for staging
+and production workers, `patients-prod` for production web and database, or
+`hubcap` for monitoring. Each host reports once every 30 seconds with service
+`syk-hostmetrics`. The collector reads host metrics without Docker socket access.
 
 ## Sample dashboard
 

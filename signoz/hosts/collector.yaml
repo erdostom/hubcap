@@ -1,0 +1,61 @@
+receivers:
+  hostmetrics:
+    root_path: /hostfs
+    collection_interval: 30s
+    scrapers:
+      memory:
+        metrics:
+          system.memory.limit:
+            enabled: true
+          system.memory.utilization:
+            enabled: true
+          system.linux.memory.available:
+            enabled: true
+      cpu:
+        metrics:
+          system.cpu.utilization:
+            enabled: true
+      load: {}
+      disk:
+        exclude:
+          devices: ['^(loop|ram|fd|sr).*']
+          match_type: regexp
+      filesystem:
+        include_mount_points:
+          mount_points: ['/']
+          match_type: strict
+        metrics:
+          system.filesystem.utilization:
+            enabled: true
+      network:
+        exclude:
+          interfaces: ['^(lo|veth.*|docker.*|br-.*)$']
+          match_type: regexp
+      processes: {}
+
+processors:
+  memory_limiter:
+    check_interval: 5s
+    limit_mib: 110
+    spike_limit_mib: 20
+  resource:
+    attributes:
+      - {key: host.name, value: "${env:HOST_NAME}", action: upsert}
+      - {key: service.name, value: "syk-hostmetrics", action: upsert}
+      - {key: os.type, value: linux, action: upsert}
+  batch:
+    timeout: 5s
+
+exporters:
+  otlphttp:
+    endpoint: https://otel.monitoring.sykapp.com
+
+service:
+  telemetry:
+    metrics:
+      level: none
+  pipelines:
+    metrics:
+      receivers: [hostmetrics]
+      processors: [memory_limiter, resource, batch]
+      exporters: [otlphttp]

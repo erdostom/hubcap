@@ -1,0 +1,406 @@
+{
+  "title": "Patients · Production",
+  "description": "Rails HTTP server spans for sykpatientsv2-prod. Excludes health checks. Percentiles reflect received traces.",
+  "tags": [
+    "hubcap:sykpatientsv2-prod",
+    "patients",
+    "production"
+  ],
+  "version": "v5",
+  "uploadedGrafana": false,
+  "panelMap": {},
+  "variables": {},
+  "layout": [
+    {
+      "i": "9a9722d1-f03a-4416-be16-47e1757f9da1",
+      "x": 0,
+      "y": 0,
+      "w": 8,
+      "h": 7,
+      "moved": false,
+      "static": false
+    },
+    {
+      "i": "73594424-13fe-4bc5-a6f4-735b0d59c2e5",
+      "x": 8,
+      "y": 0,
+      "w": 4,
+      "h": 7,
+      "moved": false,
+      "static": false
+    },
+    {
+      "i": "1c0dacaa-735c-4aba-bd5b-cc042b30e0aa",
+      "x": 0,
+      "y": 7,
+      "w": 12,
+      "h": 10,
+      "moved": false,
+      "static": false
+    },
+    {
+      "i": "aaf47282-e735-420e-83ab-88ff136a1c4a",
+      "x": 0,
+      "y": 17,
+      "w": 12,
+      "h": 8,
+      "moved": false,
+      "static": false
+    }
+  ],
+  "widgets": [
+    {
+      "id": "9a9722d1-f03a-4416-be16-47e1757f9da1",
+      "title": "Request latency",
+      "description": "Server duration per minute. Compare the tail with the request count before interpreting sparse intervals.",
+      "panelTypes": "graph",
+      "timePreferance": "GLOBAL_TIME",
+      "yAxisUnit": "ns",
+      "opacity": "1",
+      "nullZeroValues": "null",
+      "stackedBarChart": false,
+      "thresholds": [],
+      "softMin": 0,
+      "softMax": null,
+      "fillSpans": false,
+      "columnUnits": {},
+      "selectedLogFields": null,
+      "selectedTracesFields": null,
+      "query": {
+        "id": "ac67da1b-0298-4866-af9c-39f868cfa5a4",
+        "queryType": "builder",
+        "promql": [],
+        "clickhouse_sql": [],
+        "builder": {
+          "queryData": [
+            {
+              "queryName": "A",
+              "dataSource": "traces",
+              "expression": "A",
+              "disabled": false,
+              "aggregations": [
+                {
+                  "expression": "p90(duration_nano)"
+                }
+              ],
+              "filter": {
+                "expression": "service.name = 'sykpatientsv2-prod' AND kind_string = 'Server' AND http_method EXISTS AND (http.route NOT EXISTS OR http.route != '/up')"
+              },
+              "groupBy": [],
+              "functions": [],
+              "having": {
+                "expression": ""
+              },
+              "orderBy": [],
+              "limit": null,
+              "stepInterval": 60,
+              "legend": "p90"
+            },
+            {
+              "queryName": "B",
+              "dataSource": "traces",
+              "expression": "B",
+              "disabled": false,
+              "aggregations": [
+                {
+                  "expression": "p95(duration_nano)"
+                }
+              ],
+              "filter": {
+                "expression": "service.name = 'sykpatientsv2-prod' AND kind_string = 'Server' AND http_method EXISTS AND (http.route NOT EXISTS OR http.route != '/up')"
+              },
+              "groupBy": [],
+              "functions": [],
+              "having": {
+                "expression": ""
+              },
+              "orderBy": [],
+              "limit": null,
+              "stepInterval": 60,
+              "legend": "p95"
+            },
+            {
+              "queryName": "C",
+              "dataSource": "traces",
+              "expression": "C",
+              "disabled": false,
+              "aggregations": [
+                {
+                  "expression": "p99(duration_nano)"
+                }
+              ],
+              "filter": {
+                "expression": "service.name = 'sykpatientsv2-prod' AND kind_string = 'Server' AND http_method EXISTS AND (http.route NOT EXISTS OR http.route != '/up')"
+              },
+              "groupBy": [],
+              "functions": [],
+              "having": {
+                "expression": ""
+              },
+              "orderBy": [],
+              "limit": null,
+              "stepInterval": 60,
+              "legend": "p99"
+            }
+          ],
+          "queryFormulas": [],
+          "queryTraceOperator": []
+        }
+      },
+      "fillMode": "none",
+      "decimalPrecision": 2
+    },
+    {
+      "id": "73594424-13fe-4bc5-a6f4-735b0d59c2e5",
+      "title": "Requests and 5xx responses",
+      "description": "Total requests and server errors per minute.",
+      "panelTypes": "graph",
+      "timePreferance": "GLOBAL_TIME",
+      "yAxisUnit": "none",
+      "opacity": "1",
+      "nullZeroValues": "null",
+      "stackedBarChart": false,
+      "thresholds": [],
+      "softMin": 0,
+      "softMax": null,
+      "fillSpans": false,
+      "columnUnits": {},
+      "selectedLogFields": null,
+      "selectedTracesFields": null,
+      "query": {
+        "id": "150b9aa5-d365-44b6-bbd2-3ba19de02192",
+        "queryType": "builder",
+        "promql": [],
+        "clickhouse_sql": [],
+        "builder": {
+          "queryData": [
+            {
+              "queryName": "A",
+              "dataSource": "traces",
+              "expression": "A",
+              "disabled": false,
+              "aggregations": [
+                {
+                  "expression": "count()"
+                }
+              ],
+              "filter": {
+                "expression": "service.name = 'sykpatientsv2-prod' AND kind_string = 'Server' AND http_method EXISTS AND (http.route NOT EXISTS OR http.route != '/up')"
+              },
+              "groupBy": [],
+              "functions": [],
+              "having": {
+                "expression": ""
+              },
+              "orderBy": [],
+              "limit": null,
+              "stepInterval": 60,
+              "legend": "Requests"
+            },
+            {
+              "queryName": "B",
+              "dataSource": "traces",
+              "expression": "B",
+              "disabled": false,
+              "aggregations": [
+                {
+                  "expression": "count()"
+                }
+              ],
+              "filter": {
+                "expression": "service.name = 'sykpatientsv2-prod' AND kind_string = 'Server' AND http_method EXISTS AND (http.route NOT EXISTS OR http.route != '/up') AND response_status_code LIKE '5%'"
+              },
+              "groupBy": [],
+              "functions": [],
+              "having": {
+                "expression": ""
+              },
+              "orderBy": [],
+              "limit": null,
+              "stepInterval": 60,
+              "legend": "5xx"
+            }
+          ],
+          "queryFormulas": [],
+          "queryTraceOperator": []
+        }
+      },
+      "fillMode": "none",
+      "decimalPrecision": 2
+    },
+    {
+      "id": "1c0dacaa-735c-4aba-bd5b-cc042b30e0aa",
+      "title": "Slowest requests",
+      "description": "Longest individual requests first. Open a row to inspect its trace, including SQL and external calls.",
+      "panelTypes": "list",
+      "timePreferance": "GLOBAL_TIME",
+      "yAxisUnit": "ns",
+      "opacity": "1",
+      "nullZeroValues": "null",
+      "stackedBarChart": false,
+      "thresholds": [],
+      "softMin": 0,
+      "softMax": null,
+      "fillSpans": false,
+      "columnUnits": {},
+      "selectedLogFields": null,
+      "selectedTracesFields": [
+        {
+          "fieldContext": "span",
+          "fieldDataType": "",
+          "name": "duration_nano",
+          "signal": "traces"
+        },
+        {
+          "fieldContext": "span",
+          "fieldDataType": "",
+          "name": "http_method",
+          "signal": "traces"
+        },
+        {
+          "fieldContext": "attribute",
+          "fieldDataType": "string",
+          "name": "http.route",
+          "signal": "traces"
+        },
+        {
+          "fieldContext": "span",
+          "fieldDataType": "",
+          "name": "response_status_code",
+          "signal": "traces"
+        },
+        {
+          "fieldContext": "attribute",
+          "fieldDataType": "string",
+          "name": "code.namespace",
+          "signal": "traces"
+        },
+        {
+          "fieldContext": "attribute",
+          "fieldDataType": "string",
+          "name": "code.function",
+          "signal": "traces"
+        },
+        {
+          "fieldContext": "span",
+          "fieldDataType": "string",
+          "name": "trace_id",
+          "signal": "traces"
+        }
+      ],
+      "query": {
+        "id": "fad6920e-6981-4bca-a78f-b7d167979010",
+        "queryType": "builder",
+        "promql": [],
+        "clickhouse_sql": [],
+        "builder": {
+          "queryData": [
+            {
+              "queryName": "A",
+              "dataSource": "traces",
+              "expression": "A",
+              "disabled": false,
+              "aggregations": [
+                {
+                  "expression": "count()"
+                }
+              ],
+              "filter": {
+                "expression": "service.name = 'sykpatientsv2-prod' AND kind_string = 'Server' AND http_method EXISTS AND (http.route NOT EXISTS OR http.route != '/up')"
+              },
+              "groupBy": [],
+              "functions": [],
+              "having": {
+                "expression": ""
+              },
+              "orderBy": [
+                {
+                  "columnName": "duration_nano",
+                  "order": "desc"
+                }
+              ],
+              "limit": null,
+              "stepInterval": null,
+              "legend": "",
+              "offset": 0,
+              "pageSize": 10
+            }
+          ],
+          "queryFormulas": [],
+          "queryTraceOperator": []
+        }
+      },
+      "fillMode": "none",
+      "decimalPrecision": 2
+    },
+    {
+      "id": "aaf47282-e735-420e-83ab-88ff136a1c4a",
+      "title": "Slowest endpoints by p95",
+      "description": "Group by HTTP method and route template across the selected time range. Low traffic endpoints may have few samples.",
+      "panelTypes": "table",
+      "timePreferance": "GLOBAL_TIME",
+      "yAxisUnit": "ns",
+      "opacity": "1",
+      "nullZeroValues": "null",
+      "stackedBarChart": false,
+      "thresholds": [],
+      "softMin": 0,
+      "softMax": null,
+      "fillSpans": false,
+      "columnUnits": {},
+      "selectedLogFields": null,
+      "selectedTracesFields": null,
+      "query": {
+        "id": "de45c588-fd9f-4ee2-be32-4e74b0473a7d",
+        "queryType": "builder",
+        "promql": [],
+        "clickhouse_sql": [],
+        "builder": {
+          "queryData": [
+            {
+              "queryName": "A",
+              "dataSource": "traces",
+              "expression": "A",
+              "disabled": false,
+              "aggregations": [
+                {
+                  "expression": "p95(duration_nano)"
+                }
+              ],
+              "filter": {
+                "expression": "service.name = 'sykpatientsv2-prod' AND kind_string = 'Server' AND http_method EXISTS AND (http.route NOT EXISTS OR http.route != '/up') AND http.route EXISTS"
+              },
+              "groupBy": [
+                {
+                  "dataType": "string",
+                  "id": "name--string--",
+                  "isColumn": true,
+                  "isJSON": false,
+                  "key": "name",
+                  "type": ""
+                }
+              ],
+              "functions": [],
+              "having": {
+                "expression": ""
+              },
+              "orderBy": [
+                {
+                  "columnName": "p95(duration_nano)",
+                  "order": "desc"
+                }
+              ],
+              "limit": 10,
+              "stepInterval": null,
+              "legend": "p95 latency"
+            }
+          ],
+          "queryFormulas": [],
+          "queryTraceOperator": []
+        }
+      },
+      "fillMode": "none",
+      "decimalPrecision": 2
+    }
+  ]
+}

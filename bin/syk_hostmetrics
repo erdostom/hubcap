@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Install one hostmetrics collector per physical host, independently of Rails.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+case "${1:-}" in
+  patientalpha) server=5.161.29.16 ;; # also 5.161.224.161, production workers
+  patients-prod) server=5.161.31.213 ;;
+  hubcap) server=monitoring.sykapp.com ;;
+  *) echo "Usage: bin/syk_hostmetrics {patientalpha|patients-prod|hubcap}" >&2; exit 2 ;;
+esac
+
+ssh -o BatchMode=yes "root@$server" "bash -s -- $1" <<REMOTE
+set -euo pipefail
+name=syk-hostmetrics
+image=otel/opentelemetry-collector-contrib:0.144.0@sha256:213886eb6407af91b87fa47551c3632be1a6419ff3a5114ef1e6fc364628496f
+dir=/opt/hubcap-hostmetrics
+mkdir -p "\$dir/root/proc" "\$dir/root/sys"
+cat >"\$dir/next.yaml" <<'CONFIG'
+$(cat signoz/hosts/collector.yaml)
+CONFIG
+chmod 644 "\$dir/next.yaml"
+opts=(--read-only --cap-drop ALL --security-opt no-new-privileges --memory=160m
+      -e GOMEMLIMIT=96MiB -e "HOST_NAME=\$1" --network host
+      -v "\$dir/root:/hostfs:ro" -v /proc:/hostfs/proc:ro -v /sys:/hostfs/sys:ro)
+docker run --rm "\${opts[@]}" -v "\$dir/next.yaml:/collector.yaml:ro" "\$image" validate --config=/collector.yaml
+if docker container inspect "\$name" >/dev/null 2>&1; then
+  test "\$(docker inspect -f '{{index .Config.Labels "hubcap.managed"}}' "\$name")" = "hostmetrics"
+  if cmp -s "\$dir/next.yaml" "\$dir/collector.yaml" && [ "\$(docker inspect -f '{{.Config.Image}}' "\$name")" = "\$image" ]; then
+    docker start "\$name"
+    exit
+  fi
+  docker stop "\$name"
+  docker rm "\$name"
+fi
+mv "\$dir/next.yaml" "\$dir/collector.yaml"
+docker run -d --name "\$name" --label hubcap.managed=hostmetrics --restart unless-stopped \
+  --log-opt max-size=5m --log-opt max-file=2 "\${opts[@]}" \
+  -v "\$dir/collector.yaml:/collector.yaml:ro" "\$image" --config=/collector.yaml
+REMOTE

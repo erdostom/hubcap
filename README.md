@@ -80,8 +80,8 @@ ruby test/configuration_test.rb
 
 For SYK, provide `MAILGUN_SMTP_LOGIN` and `MAILGUN_SMTP_PASSWORD` from the
 patient site's private environment when starting all accessories. See
-[Patients staging](glitchtip/README.md) for the uptime checks, email recipient
-and [dashboard workflow](signoz/dashboards/README.md#syk).
+[Patient Site](glitchtip/README.md) to provision the host's Discord webhook file
+before booting, configure uptime recipients and review the [dashboard workflow](signoz/dashboards/README.md#syk).
 
 From the Hubcap checkout with the patient site alongside, run these commands in order
 
@@ -95,7 +95,7 @@ dotenv -f ../syk/sykpatientsv2/.env kamal accessory boot all
 2. `kamal proxy boot` starts kamal-proxy on ports 80 and 443 for HTTP routing and TLS.
 3. `kamal accessory boot all` starts the stack in the order defined in `config/deploy.yml` and registers the proxied accessories with kamal-proxy.
 
-Boot order: zookeeper → clickhouse-init (one-shot) → clickhouse → clickhouse-migrator (one-shot, runs the SigNoz schema migrations) → signoz → otel-collector → otel-gateway → glitchtip-db → glitchtip-redis → glitchtip-migrate → glitchtip-web → glitchtip-worker → patients-staging-mail.
+Boot order: zookeeper → clickhouse-init (one-shot) → clickhouse → clickhouse-migrator (one-shot, runs the SigNoz schema migrations) → signoz → otel-collector → otel-gateway → glitchtip-db → glitchtip-redis → glitchtip-migrate → glitchtip-web → glitchtip-worker → patients-mail → patients-errors.
 
 Create your SigNoz account at its proxy domain. GlitchTip allows the first
 account to register even when registration is disabled. On a fresh database,
@@ -499,7 +499,11 @@ Log into `https://<GLITCHTIP_DOMAIN>`, create a project, and copy the DSN into `
 
 ## Alerting → Discord
 
-Alert rules are versioned in [`signoz/alerts/`](signoz/alerts/) as SigNoz rule
+For SYK Patient Site, edit [SigNoz alerts](https://monitoring.sykapp.com/alerts)
+directly. See [Patient Site alerting](glitchtip/README.md#production-discord-alerts)
+for production-only Discord delivery. The examples below are for separate projects.
+
+The example rules are versioned in [`signoz/alerts/`](signoz/alerts/) as SigNoz rule
 JSON (schema `v2alpha1`, query builder `v5`, works on SigNoz ≥ 0.120) and pushed
 with [`signoz/alerts/apply.py`](signoz/alerts/apply.py). SigNoz does the
 metric/latency/host alerting; GlitchTip does per-exception and uptime alerting.

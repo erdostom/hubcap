@@ -1,54 +1,76 @@
-# Patients staging
+# Patient Site
 
-[GlitchTip project](https://glitchtip.monitoring.sykapp.com/sykpatientsv2/issues?project=2) · [SigNoz dashboard](https://monitoring.sykapp.com/dashboard/01a2a90e-eda5-77d7-afaa-16c833e65bcf)
+[GlitchTip issues](https://glitchtip.monitoring.sykapp.com/sykpatientsv2/issues?project=2) · [Uptime](https://glitchtip.monitoring.sykapp.com/sykpatientsv2/uptime-monitors) · [SigNoz alerts](https://monitoring.sykapp.com/alerts)
 
-The patient app's default Kamal target uses `sykpatientsv2-staging` for both the
-OpenTelemetry service and GlitchTip project. Set its `GLITCHTIP_DSN` from that
-project in the patient's private deployment environment. Named destinations
-must have their own project and service.
+Both Rails deployments use the same `GLITCHTIP_DSN` for project `patient-site`
+in organization `sykpatientsv2`. The app sets the GlitchTip environment from
+`APP_ENV`. Filter issues by environment to distinguish deployments.
+
+| Kamal target | Environment | SigNoz service | Uptime checks |
+| --- | --- | --- | --- |
+| Default | staging | `sykpatientsv2-staging` | Alpha Rails health and UAT homepage |
+| `-d prod` | production | `sykpatientsv2-prod` | Production Rails health and homepage |
 
 ## Uptime
 
-GlitchTip checks the [Rails health endpoint](https://glitchtip.monitoring.sykapp.com/sykpatientsv2/uptime-monitors/1)
-and the [UAT homepage](https://glitchtip.monitoring.sykapp.com/sykpatientsv2/uptime-monitors/2)
-every minute. Each must pass TLS verification, return HTTP 200 within ten
-seconds, and include the expected text. Two consecutive failures confirm
-an outage. The first successful check restores healthy status.
+GlitchTip checks each URL every minute. Each check requires valid TLS and
+HTTP 200 within ten seconds. Both homepages also check for text early in the
+page title. Only the first response chunk is available for matching, so the
+health checks rely on the status code. Two consecutive failures confirm an
+outage. The first successful check restores healthy status.
 
-Recreate missing checks after provisioning the staging project with
-
-```sh
-ssh root@monitoring.sykapp.com 'docker exec -i glitchtip-web ./manage.py shell' < glitchtip/patients_staging.py
-```
-
-Existing URLs in that project are left untouched. Edit their settings in
-GlitchTip. Update the expected homepage text if the title changes.
-
-## Email delivery
-
-GlitchTip 6's native email recipient targets team subscribers. The
-`patients-staging-mail` accessory reads the staging project's confirmed states
-every 20 seconds and sends outage and recovery emails only to `tamas@hey.com`.
-It uses the same image and Django models as the worker. It has no inbound ports.
-Leave native email alerts off for this project to avoid duplicate notifications.
-
-For the first boot, use `boot` in place of `reboot`. Supply the patient app's
-Mailgun credentials when booting this accessory or all accessories. From Hubcap
-with the projects checked out side by side, run
+To create missing checks and associate them with the right environments
+after creating the project, run
 
 ```sh
-dotenv -f ../syk/sykpatientsv2/.env kamal accessory reboot patients-staging-mail
-kamal accessory logs patients-staging-mail
+ssh root@monitoring.sykapp.com 'docker exec -i glitchtip-web ./manage.py shell' < glitchtip/patients.py
 ```
 
-Only the SMTP login and password from that file go to this accessory. The SMTP
-host, STARTTLS port, sender and destination are in `config/deploy.yml`. GlitchTip
-web and worker retain their own email settings. Keep the accessory image in
-sync with GlitchTip when upgrading.
+Edit existing monitors in GlitchTip. Update expected text if a page title changes.
 
-The `patients_staging_mail_state` volume remembers the last reported states
-across restarts. A fresh volume sends an initial alert for a down monitor only.
-SMTP failures retry on the next poll while the state still differs. Changes
-that start and end while the notifier is unavailable are visible in GlitchTip
-history but may produce no email. Run `python3 -B -m unittest discover -s test`
-to exercise these state transitions.
+## Add uptime recipients
+
+Set `UPTIME_EMAIL` under `patients-mail` in [config/deploy.yml](../config/deploy.yml)
+to a comma-separated list, for example `"tamas@hey.com,ops@example.org"`.
+Each address gets its own down and recovery messages for both environments.
+Recipients do not need GlitchTip accounts. From the Hubcap checkout, run
+
+```sh
+dotenv -f ../syk/sykpatientsv2/.env kamal accessory reboot patients-mail
+kamal accessory logs patients-mail
+```
+
+Use `boot` on first install. Only the Mailgun SMTP login and password from
+the patient app go to this accessory. GlitchTip web and worker retain their
+own email settings. Leave native team email off to avoid duplicate alerts.
+
+The notifier polls every 20 seconds and saves state per address and monitor
+in `patients_mail_state`. New addresses receive an initial email only if a
+monitor is down. SMTP failures retry while the state differs. An outage that
+begins and ends during notifier downtime can appear only in GlitchTip history.
+
+## Production Discord alerts
+
+Edit both trace rules directly under [SigNoz Alerts](https://monitoring.sykapp.com/alerts).
+They use `patients-production-discord` and exclude `/up`. The initial settings are
+
+* HTTP 5xx rate above 2% with at least three errors in five minutes.
+* p95 above two seconds with at least 20 requests in ten minutes. Query A
+  measures latency. Query B returns counts only for sufficiently busy windows.
+  The formula `A * B / B` keeps latency only where B has a value.
+
+GlitchTip 6 native alerts cover the whole project. Keep native Discord alerts
+off for this project. The `patients-errors` accessory checks unresolved error
+and fatal events every 30 seconds and requires a production environment tag.
+It sends a GlitchTip issue link and exception type, with a one-hour cooldown
+per issue. Delivery failures retry from the checkpoint in `patients_error_state`.
+
+On the Hubcap host, provision `/root/.kamal/apps/hubcap/env/patients-discord.env`
+as a root-only file (mode 0600) with one `PATIENTS_DISCORD_WEBHOOK` assignment
+to the plain Discord webhook URL. Docker reads this file on the host. For
+rotation, update the file, run `kamal accessory reboot patients-errors` and
+update the SigNoz Slack notification channel to the new URL with `/slack` appended.
+
+Keep both accessory images in sync with the GlitchTip worker. They use its
+Django models and expose no ports. Run `python3 -B -m unittest discover -s test`
+for offline delivery tests.

@@ -1,0 +1,625 @@
+{
+  "title": "SYK · Infrastructure",
+  "description": "Host metrics every 30s. patientalpha runs staging and production workers. patients-prod runs production web and database. hubcap runs monitoring.",
+  "tags": [
+    "hubcap:syk-infrastructure",
+    "infrastructure",
+    "patients"
+  ],
+  "version": "v5",
+  "uploadedGrafana": false,
+  "panelMap": {},
+  "variables": {},
+  "layout": [
+    {
+      "i": "8b4ac24d-f68f-4df5-8e0f-616554bfd700",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 7,
+      "moved": false,
+      "static": false
+    },
+    {
+      "i": "5298c612-e35b-4e2a-b2fa-a932049be96c",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 7,
+      "moved": false,
+      "static": false
+    },
+    {
+      "i": "00b1247c-a95e-40be-b1cc-cb56df12f93d",
+      "x": 0,
+      "y": 7,
+      "w": 6,
+      "h": 7,
+      "moved": false,
+      "static": false
+    },
+    {
+      "i": "cf409fb2-5139-43e8-80ea-2f0ee4facaf4",
+      "x": 6,
+      "y": 7,
+      "w": 6,
+      "h": 7,
+      "moved": false,
+      "static": false
+    },
+    {
+      "i": "c4615eef-2102-48d9-a7bb-1264c686aa21",
+      "x": 0,
+      "y": 14,
+      "w": 6,
+      "h": 7,
+      "moved": false,
+      "static": false
+    },
+    {
+      "i": "5a9307fc-88b7-43e8-a2a7-99fafa0c6fb4",
+      "x": 6,
+      "y": 14,
+      "w": 6,
+      "h": 7,
+      "moved": false,
+      "static": false
+    },
+    {
+      "i": "1852e6b2-7d1a-4adb-b887-1e1edc52df0d",
+      "x": 0,
+      "y": 21,
+      "w": 6,
+      "h": 7,
+      "moved": false,
+      "static": false
+    },
+    {
+      "i": "50a33685-d5b7-4e21-8669-ca43e58552bb",
+      "x": 6,
+      "y": 21,
+      "w": 6,
+      "h": 7,
+      "moved": false,
+      "static": false
+    }
+  ],
+  "widgets": [
+    {
+      "id": "8b4ac24d-f68f-4df5-8e0f-616554bfd700",
+      "title": "RAM utilization",
+      "description": "Fraction of host memory in use, excluding buffers and cache.",
+      "panelTypes": "graph",
+      "timePreferance": "GLOBAL_TIME",
+      "yAxisUnit": "percentunit",
+      "opacity": "1",
+      "nullZeroValues": "null",
+      "stackedBarChart": false,
+      "thresholds": [],
+      "softMin": 0,
+      "softMax": null,
+      "fillSpans": false,
+      "columnUnits": {},
+      "selectedLogFields": null,
+      "selectedTracesFields": null,
+      "query": {
+        "id": "bc9fcf63-01f4-488b-862d-1df1a5c27ca9",
+        "queryType": "builder",
+        "promql": [],
+        "clickhouse_sql": [],
+        "builder": {
+          "queryData": [
+            {
+              "queryName": "A",
+              "dataSource": "metrics",
+              "expression": "A",
+              "disabled": false,
+              "aggregations": [
+                {
+                  "metricName": "system.memory.utilization",
+                  "timeAggregation": "latest",
+                  "spaceAggregation": "sum",
+                  "temporality": "unspecified"
+                }
+              ],
+              "filter": {
+                "expression": "service.name = 'syk-hostmetrics' AND state = 'used'"
+              },
+              "groupBy": [
+                {
+                  "dataType": "string",
+                  "id": "host.name--string--resource",
+                  "key": "host.name",
+                  "type": "resource",
+                  "isColumn": false,
+                  "isJSON": false
+                }
+              ],
+              "functions": [],
+              "having": {
+                "expression": ""
+              },
+              "orderBy": [],
+              "limit": null,
+              "stepInterval": 60,
+              "legend": "{{host.name}}"
+            }
+          ],
+          "queryFormulas": [],
+          "queryTraceOperator": []
+        }
+      },
+      "fillMode": "none",
+      "decimalPrecision": 2
+    },
+    {
+      "id": "5298c612-e35b-4e2a-b2fa-a932049be96c",
+      "title": "RAM available",
+      "description": "Linux MemAvailable estimates memory available for new workloads without swapping.",
+      "panelTypes": "graph",
+      "timePreferance": "GLOBAL_TIME",
+      "yAxisUnit": "bytes",
+      "opacity": "1",
+      "nullZeroValues": "null",
+      "stackedBarChart": false,
+      "thresholds": [],
+      "softMin": 0,
+      "softMax": null,
+      "fillSpans": false,
+      "columnUnits": {},
+      "selectedLogFields": null,
+      "selectedTracesFields": null,
+      "query": {
+        "id": "401d4747-2d4a-4f37-b340-18ff8e90b186",
+        "queryType": "builder",
+        "promql": [],
+        "clickhouse_sql": [],
+        "builder": {
+          "queryData": [
+            {
+              "queryName": "A",
+              "dataSource": "metrics",
+              "expression": "A",
+              "disabled": false,
+              "aggregations": [
+                {
+                  "metricName": "system.linux.memory.available",
+                  "timeAggregation": "latest",
+                  "spaceAggregation": "sum",
+                  "temporality": "cumulative"
+                }
+              ],
+              "filter": {
+                "expression": "service.name = 'syk-hostmetrics'"
+              },
+              "groupBy": [
+                {
+                  "dataType": "string",
+                  "id": "host.name--string--resource",
+                  "key": "host.name",
+                  "type": "resource",
+                  "isColumn": false,
+                  "isJSON": false
+                }
+              ],
+              "functions": [],
+              "having": {
+                "expression": ""
+              },
+              "orderBy": [],
+              "limit": null,
+              "stepInterval": 60,
+              "legend": "{{host.name}}"
+            }
+          ],
+          "queryFormulas": [],
+          "queryTraceOperator": []
+        }
+      },
+      "fillMode": "none",
+      "decimalPrecision": 2
+    },
+    {
+      "id": "00b1247c-a95e-40be-b1cc-cb56df12f93d",
+      "title": "RAM used",
+      "description": "Host memory in use, excluding buffers and cache.",
+      "panelTypes": "graph",
+      "timePreferance": "GLOBAL_TIME",
+      "yAxisUnit": "bytes",
+      "opacity": "1",
+      "nullZeroValues": "null",
+      "stackedBarChart": false,
+      "thresholds": [],
+      "softMin": 0,
+      "softMax": null,
+      "fillSpans": false,
+      "columnUnits": {},
+      "selectedLogFields": null,
+      "selectedTracesFields": null,
+      "query": {
+        "id": "f94e377f-97b9-4a16-882f-98de93bdcf6f",
+        "queryType": "builder",
+        "promql": [],
+        "clickhouse_sql": [],
+        "builder": {
+          "queryData": [
+            {
+              "queryName": "A",
+              "dataSource": "metrics",
+              "expression": "A",
+              "disabled": false,
+              "aggregations": [
+                {
+                  "metricName": "system.memory.usage",
+                  "timeAggregation": "latest",
+                  "spaceAggregation": "sum",
+                  "temporality": "cumulative"
+                }
+              ],
+              "filter": {
+                "expression": "service.name = 'syk-hostmetrics' AND state = 'used'"
+              },
+              "groupBy": [
+                {
+                  "dataType": "string",
+                  "id": "host.name--string--resource",
+                  "key": "host.name",
+                  "type": "resource",
+                  "isColumn": false,
+                  "isJSON": false
+                }
+              ],
+              "functions": [],
+              "having": {
+                "expression": ""
+              },
+              "orderBy": [],
+              "limit": null,
+              "stepInterval": 60,
+              "legend": "{{host.name}}"
+            }
+          ],
+          "queryFormulas": [],
+          "queryTraceOperator": []
+        }
+      },
+      "fillMode": "none",
+      "decimalPrecision": 2
+    },
+    {
+      "id": "cf409fb2-5139-43e8-80ea-2f0ee4facaf4",
+      "title": "Total RAM",
+      "description": "Physical memory reported by the kernel.",
+      "panelTypes": "graph",
+      "timePreferance": "GLOBAL_TIME",
+      "yAxisUnit": "bytes",
+      "opacity": "1",
+      "nullZeroValues": "null",
+      "stackedBarChart": false,
+      "thresholds": [],
+      "softMin": 0,
+      "softMax": null,
+      "fillSpans": false,
+      "columnUnits": {},
+      "selectedLogFields": null,
+      "selectedTracesFields": null,
+      "query": {
+        "id": "e32dd529-df65-4c69-9f0a-94d7c8c18d28",
+        "queryType": "builder",
+        "promql": [],
+        "clickhouse_sql": [],
+        "builder": {
+          "queryData": [
+            {
+              "queryName": "A",
+              "dataSource": "metrics",
+              "expression": "A",
+              "disabled": false,
+              "aggregations": [
+                {
+                  "metricName": "system.memory.limit",
+                  "timeAggregation": "latest",
+                  "spaceAggregation": "sum",
+                  "temporality": "cumulative"
+                }
+              ],
+              "filter": {
+                "expression": "service.name = 'syk-hostmetrics'"
+              },
+              "groupBy": [
+                {
+                  "dataType": "string",
+                  "id": "host.name--string--resource",
+                  "key": "host.name",
+                  "type": "resource",
+                  "isColumn": false,
+                  "isJSON": false
+                }
+              ],
+              "functions": [],
+              "having": {
+                "expression": ""
+              },
+              "orderBy": [],
+              "limit": null,
+              "stepInterval": 60,
+              "legend": "{{host.name}}"
+            }
+          ],
+          "queryFormulas": [],
+          "queryTraceOperator": []
+        }
+      },
+      "fillMode": "none",
+      "decimalPrecision": 2
+    },
+    {
+      "id": "c4615eef-2102-48d9-a7bb-1264c686aa21",
+      "title": "CPU idle",
+      "description": "Mean idle fraction across logical processors. A sustained drop towards zero indicates saturation.",
+      "panelTypes": "graph",
+      "timePreferance": "GLOBAL_TIME",
+      "yAxisUnit": "percentunit",
+      "opacity": "1",
+      "nullZeroValues": "null",
+      "stackedBarChart": false,
+      "thresholds": [],
+      "softMin": 0,
+      "softMax": null,
+      "fillSpans": false,
+      "columnUnits": {},
+      "selectedLogFields": null,
+      "selectedTracesFields": null,
+      "query": {
+        "id": "ff729a5a-eda1-452a-9a2c-3552eb5680b3",
+        "queryType": "builder",
+        "promql": [],
+        "clickhouse_sql": [],
+        "builder": {
+          "queryData": [
+            {
+              "queryName": "A",
+              "dataSource": "metrics",
+              "expression": "A",
+              "disabled": false,
+              "aggregations": [
+                {
+                  "metricName": "system.cpu.utilization",
+                  "timeAggregation": "latest",
+                  "spaceAggregation": "avg",
+                  "temporality": "unspecified"
+                }
+              ],
+              "filter": {
+                "expression": "service.name = 'syk-hostmetrics' AND state = 'idle'"
+              },
+              "groupBy": [
+                {
+                  "dataType": "string",
+                  "id": "host.name--string--resource",
+                  "key": "host.name",
+                  "type": "resource",
+                  "isColumn": false,
+                  "isJSON": false
+                }
+              ],
+              "functions": [],
+              "having": {
+                "expression": ""
+              },
+              "orderBy": [],
+              "limit": null,
+              "stepInterval": 60,
+              "legend": "{{host.name}}"
+            }
+          ],
+          "queryFormulas": [],
+          "queryTraceOperator": []
+        }
+      },
+      "fillMode": "none",
+      "decimalPrecision": 2
+    },
+    {
+      "id": "5a9307fc-88b7-43e8-a2a7-99fafa0c6fb4",
+      "title": "Load average · 1 minute",
+      "description": "Mean runnable and uninterruptible tasks over the last minute.",
+      "panelTypes": "graph",
+      "timePreferance": "GLOBAL_TIME",
+      "yAxisUnit": "none",
+      "opacity": "1",
+      "nullZeroValues": "null",
+      "stackedBarChart": false,
+      "thresholds": [],
+      "softMin": 0,
+      "softMax": null,
+      "fillSpans": false,
+      "columnUnits": {},
+      "selectedLogFields": null,
+      "selectedTracesFields": null,
+      "query": {
+        "id": "a5aad162-1ec3-412f-9e5e-f24559970a48",
+        "queryType": "builder",
+        "promql": [],
+        "clickhouse_sql": [],
+        "builder": {
+          "queryData": [
+            {
+              "queryName": "A",
+              "dataSource": "metrics",
+              "expression": "A",
+              "disabled": false,
+              "aggregations": [
+                {
+                  "metricName": "system.cpu.load_average.1m",
+                  "timeAggregation": "latest",
+                  "spaceAggregation": "sum",
+                  "temporality": "unspecified"
+                }
+              ],
+              "filter": {
+                "expression": "service.name = 'syk-hostmetrics'"
+              },
+              "groupBy": [
+                {
+                  "dataType": "string",
+                  "id": "host.name--string--resource",
+                  "key": "host.name",
+                  "type": "resource",
+                  "isColumn": false,
+                  "isJSON": false
+                }
+              ],
+              "functions": [],
+              "having": {
+                "expression": ""
+              },
+              "orderBy": [],
+              "limit": null,
+              "stepInterval": 60,
+              "legend": "{{host.name}}"
+            }
+          ],
+          "queryFormulas": [],
+          "queryTraceOperator": []
+        }
+      },
+      "fillMode": "none",
+      "decimalPrecision": 2
+    },
+    {
+      "id": "1852e6b2-7d1a-4adb-b887-1e1edc52df0d",
+      "title": "Root disk utilization",
+      "description": "Space in use on the root filesystem.",
+      "panelTypes": "graph",
+      "timePreferance": "GLOBAL_TIME",
+      "yAxisUnit": "percentunit",
+      "opacity": "1",
+      "nullZeroValues": "null",
+      "stackedBarChart": false,
+      "thresholds": [],
+      "softMin": 0,
+      "softMax": null,
+      "fillSpans": false,
+      "columnUnits": {},
+      "selectedLogFields": null,
+      "selectedTracesFields": null,
+      "query": {
+        "id": "53308cf8-93fd-4ccb-9e22-b1173003542f",
+        "queryType": "builder",
+        "promql": [],
+        "clickhouse_sql": [],
+        "builder": {
+          "queryData": [
+            {
+              "queryName": "A",
+              "dataSource": "metrics",
+              "expression": "A",
+              "disabled": false,
+              "aggregations": [
+                {
+                  "metricName": "system.filesystem.utilization",
+                  "timeAggregation": "latest",
+                  "spaceAggregation": "sum",
+                  "temporality": "unspecified"
+                }
+              ],
+              "filter": {
+                "expression": "service.name = 'syk-hostmetrics' AND mountpoint = '/'"
+              },
+              "groupBy": [
+                {
+                  "dataType": "string",
+                  "id": "host.name--string--resource",
+                  "key": "host.name",
+                  "type": "resource",
+                  "isColumn": false,
+                  "isJSON": false
+                }
+              ],
+              "functions": [],
+              "having": {
+                "expression": ""
+              },
+              "orderBy": [],
+              "limit": null,
+              "stepInterval": 60,
+              "legend": "{{host.name}}"
+            }
+          ],
+          "queryFormulas": [],
+          "queryTraceOperator": []
+        }
+      },
+      "fillMode": "none",
+      "decimalPrecision": 2
+    },
+    {
+      "id": "50a33685-d5b7-4e21-8669-ca43e58552bb",
+      "title": "Network throughput",
+      "description": "Combined bytes sent and received per second on host interfaces.",
+      "panelTypes": "graph",
+      "timePreferance": "GLOBAL_TIME",
+      "yAxisUnit": "Bps",
+      "opacity": "1",
+      "nullZeroValues": "null",
+      "stackedBarChart": false,
+      "thresholds": [],
+      "softMin": 0,
+      "softMax": null,
+      "fillSpans": false,
+      "columnUnits": {},
+      "selectedLogFields": null,
+      "selectedTracesFields": null,
+      "query": {
+        "id": "d81314db-9f29-44de-85f3-cfe600ee6b62",
+        "queryType": "builder",
+        "promql": [],
+        "clickhouse_sql": [],
+        "builder": {
+          "queryData": [
+            {
+              "queryName": "A",
+              "dataSource": "metrics",
+              "expression": "A",
+              "disabled": false,
+              "aggregations": [
+                {
+                  "metricName": "system.network.io",
+                  "timeAggregation": "rate",
+                  "spaceAggregation": "sum",
+                  "temporality": "cumulative"
+                }
+              ],
+              "filter": {
+                "expression": "service.name = 'syk-hostmetrics'"
+              },
+              "groupBy": [
+                {
+                  "dataType": "string",
+                  "id": "host.name--string--resource",
+                  "key": "host.name",
+                  "type": "resource",
+                  "isColumn": false,
+                  "isJSON": false
+                }
+              ],
+              "functions": [],
+              "having": {
+                "expression": ""
+              },
+              "orderBy": [],
+              "limit": null,
+              "stepInterval": 60,
+              "legend": "{{host.name}}"
+            }
+          ],
+          "queryFormulas": [],
+          "queryTraceOperator": []
+        }
+      },
+      "fillMode": "none",
+      "decimalPrecision": 2
+    }
+  ]
+}

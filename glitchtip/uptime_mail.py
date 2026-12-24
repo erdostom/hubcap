@@ -1,24 +1,34 @@
-"""Deliver GlitchTip status changes to a fixed mailbox without granting team access."""
+"""Deliver GlitchTip status changes to configured addresses without granting team access."""
 import json
 import os
 from pathlib import Path
 import smtplib
 import time
+from email.utils import parseaddr
 
 STATE = Path("/code/uploads/uptime-mail.json")
 
 
-def notify(monitors, state_path, send):
+def recipients(value):
+    addresses = list(dict.fromkeys(address.strip() for address in value.split(",")))
+    for address in addresses:
+        if (not address or any(c.isspace() for c in address)
+                or parseaddr(address)[1] != address or address.count("@") != 1):
+            raise ValueError("UPTIME_EMAIL must contain comma-separated email addresses")
+    return addresses
+
+
+def notify(monitors, state_path, send, recipient):
     states = json.loads(state_path.read_text()) if state_path.exists() else {}
     for monitor in monitors:
-        key = str(monitor.pk)
+        key = f"{recipient}:{monitor.pk}"
         up = monitor.cached_is_up
         if up is None or states.get(key) == up:
             continue
         # Start quietly when healthy. Only commit an alert after SMTP accepts it.
         if not up or key in states:
             try:
-                send(monitor, up)
+                send(monitor, up, recipient)
             except (smtplib.SMTPException, OSError) as error:
                 print(f"Monitor {monitor.pk}: {type(error).__name__}, will retry", flush=True)
                 continue
@@ -39,11 +49,11 @@ def main():
 
     if not (settings.EMAIL_HOST_USER and settings.EMAIL_HOST_PASSWORD and settings.EMAIL_USE_TLS):
         raise RuntimeError("Mailgun credentials and STARTTLS are required")
-    recipient = os.environ["UPTIME_EMAIL"]
+    addresses = recipients(os.environ["UPTIME_EMAIL"])
     project = os.environ["UPTIME_PROJECT"]
     organization = os.environ["UPTIME_ORG"]
 
-    def deliver(monitor, up):
+    def deliver(monitor, up, recipient):
         status = "back up" if up else "down"
         check = (monitor.checks.filter(organization=monitor.organization, is_change=True)
                  .order_by("-id").first())
@@ -59,7 +69,8 @@ def main():
         monitors = Monitor.objects.select_related("project__organization", "organization").filter(
             organization__slug=organization, project__slug=project, project__is_deleted=False
         )
-        notify(monitors, STATE, deliver)
+        for address in addresses:
+            notify(monitors, STATE, deliver, address)
         time.sleep(20)
 
 
