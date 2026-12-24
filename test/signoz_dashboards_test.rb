@@ -27,6 +27,9 @@ class SignozDashboardsTest < Minitest::Test
 
   def test_host_metrics_are_separate_by_host
     dashboard = JSON.parse(File.read(File.join(SYK, "infrastructure.json")))
+    ids = dashboard.fetch("widgets").map { |widget| widget.fetch("id") }
+    assert_equal ids.uniq, ids
+    assert_equal ids.sort, dashboard.fetch("layout").map { |panel| panel.fetch("i") }.sort
     metrics = dashboard.fetch("widgets").map do |widget|
       query = widget.dig("query", "builder", "queryData", 0)
       assert_equal "metrics", query.fetch("dataSource")
@@ -36,6 +39,20 @@ class SignozDashboardsTest < Minitest::Test
     end
     %w[system.memory.usage system.memory.limit system.linux.memory.available system.memory.utilization].each do |name|
       assert_includes metrics, name
+    end
+  end
+
+  def test_root_disk_graphs_separate_used_and_available_bytes
+    dashboard = JSON.parse(File.read(File.join(SYK, "infrastructure.json")))
+    {"Root disk used" => "used", "Root disk available" => "free"}.each do |title, state|
+      widget = dashboard.fetch("widgets").find { |w| w.fetch("title") == title }
+      assert_equal "graph", widget.fetch("panelTypes")
+      assert_equal "bytes", widget.fetch("yAxisUnit")
+      query = widget.dig("query", "builder", "queryData", 0)
+      assert_equal "system.filesystem.usage", query.dig("aggregations", 0, "metricName")
+      assert_equal "latest", query.dig("aggregations", 0, "timeAggregation")
+      assert_includes query.dig("filter", "expression"), "mountpoint = '/'"
+      assert_includes query.dig("filter", "expression"), "state = '#{state}'"
     end
   end
 

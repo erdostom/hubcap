@@ -21,7 +21,11 @@ uptime email and production Discord alerts.
 
 [SYK infrastructure](https://monitoring.sykapp.com/dashboard/01a2a946-b5d2-788c-ae60-4f070f539761)
 shows memory usage, available and total RAM, CPU idle time, load, root disk
-usage and network throughput. Run `bin/syk_hostmetrics HOST` from Hubcap to
+utilization and network throughput. **Root disk used** and **Root disk available**
+show bytes per host over time. Available space excludes reserved blocks. The
+`hubcap` line covers the whole monitoring host, including ClickHouse and Docker.
+
+Run `bin/syk_hostmetrics HOST` from Hubcap to
 install or update the collector for a host. Choose `patientalpha` for staging
 and production workers, `patients-prod` for production web and database, or
 `hubcap` for monitoring. Each host reports once every 30 seconds with service

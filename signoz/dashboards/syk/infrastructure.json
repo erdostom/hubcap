@@ -82,6 +82,24 @@
       "h": 7,
       "moved": false,
       "static": false
+    },
+    {
+      "i": "4e8c2c9d-aa54-403c-8530-bdf4b0f309ec",
+      "x": 0,
+      "y": 28,
+      "w": 6,
+      "h": 7,
+      "moved": false,
+      "static": false
+    },
+    {
+      "i": "7bf0edfb-4f81-433a-b61e-992356339f03",
+      "x": 6,
+      "y": 28,
+      "w": 6,
+      "h": 7,
+      "moved": false,
+      "static": false
     }
   ],
   "widgets": [
@@ -593,6 +611,140 @@
               ],
               "filter": {
                 "expression": "service.name = 'syk-hostmetrics'"
+              },
+              "groupBy": [
+                {
+                  "dataType": "string",
+                  "id": "host.name--string--resource",
+                  "key": "host.name",
+                  "type": "resource",
+                  "isColumn": false,
+                  "isJSON": false
+                }
+              ],
+              "functions": [],
+              "having": {
+                "expression": ""
+              },
+              "orderBy": [],
+              "limit": null,
+              "stepInterval": 60,
+              "legend": "{{host.name}}"
+            }
+          ],
+          "queryFormulas": [],
+          "queryTraceOperator": []
+        }
+      },
+      "fillMode": "none",
+      "decimalPrecision": 2
+    },
+    {
+      "id": "4e8c2c9d-aa54-403c-8530-bdf4b0f309ec",
+      "title": "Root disk used",
+      "description": "Bytes used on each host’s root filesystem. On hubcap this includes ClickHouse, GlitchTip and Docker.",
+      "panelTypes": "graph",
+      "timePreferance": "GLOBAL_TIME",
+      "yAxisUnit": "bytes",
+      "opacity": "1",
+      "nullZeroValues": "null",
+      "stackedBarChart": false,
+      "thresholds": [],
+      "softMin": 0,
+      "softMax": null,
+      "fillSpans": false,
+      "columnUnits": {},
+      "selectedLogFields": null,
+      "selectedTracesFields": null,
+      "query": {
+        "id": "a711d3dc-913f-49b7-b42e-a4fad05a1dd7",
+        "queryType": "builder",
+        "promql": [],
+        "clickhouse_sql": [],
+        "builder": {
+          "queryData": [
+            {
+              "queryName": "A",
+              "dataSource": "metrics",
+              "expression": "A",
+              "disabled": false,
+              "aggregations": [
+                {
+                  "metricName": "system.filesystem.usage",
+                  "timeAggregation": "latest",
+                  "spaceAggregation": "sum",
+                  "temporality": "cumulative"
+                }
+              ],
+              "filter": {
+                "expression": "service.name = 'syk-hostmetrics' AND mountpoint = '/' AND state = 'used'"
+              },
+              "groupBy": [
+                {
+                  "dataType": "string",
+                  "id": "host.name--string--resource",
+                  "key": "host.name",
+                  "type": "resource",
+                  "isColumn": false,
+                  "isJSON": false
+                }
+              ],
+              "functions": [],
+              "having": {
+                "expression": ""
+              },
+              "orderBy": [],
+              "limit": null,
+              "stepInterval": 60,
+              "legend": "{{host.name}}"
+            }
+          ],
+          "queryFormulas": [],
+          "queryTraceOperator": []
+        }
+      },
+      "fillMode": "none",
+      "decimalPrecision": 2
+    },
+    {
+      "id": "7bf0edfb-4f81-433a-b61e-992356339f03",
+      "title": "Root disk available",
+      "description": "Bytes available for new data on each host’s root filesystem, excluding reserved space.",
+      "panelTypes": "graph",
+      "timePreferance": "GLOBAL_TIME",
+      "yAxisUnit": "bytes",
+      "opacity": "1",
+      "nullZeroValues": "null",
+      "stackedBarChart": false,
+      "thresholds": [],
+      "softMin": 0,
+      "softMax": null,
+      "fillSpans": false,
+      "columnUnits": {},
+      "selectedLogFields": null,
+      "selectedTracesFields": null,
+      "query": {
+        "id": "c120227d-abb6-4100-a31a-61afd8a6f0cb",
+        "queryType": "builder",
+        "promql": [],
+        "clickhouse_sql": [],
+        "builder": {
+          "queryData": [
+            {
+              "queryName": "A",
+              "dataSource": "metrics",
+              "expression": "A",
+              "disabled": false,
+              "aggregations": [
+                {
+                  "metricName": "system.filesystem.usage",
+                  "timeAggregation": "latest",
+                  "spaceAggregation": "sum",
+                  "temporality": "cumulative"
+                }
+              ],
+              "filter": {
+                "expression": "service.name = 'syk-hostmetrics' AND mountpoint = '/' AND state = 'free'"
               },
               "groupBy": [
                 {
