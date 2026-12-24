@@ -263,7 +263,11 @@ accessories:
     env:
       clear:
         GLITCHTIP_DOMAIN: https://glitchtip.monitoring.sykapp.com
-        DEFAULT_FROM_EMAIL: noreply@example.com
+        DEFAULT_FROM_EMAIL: Stryker Patients <no-reply@strykercdn.com>
+        EMAIL_HOST: smtp.mailgun.org
+        EMAIL_PORT: "587"
+        EMAIL_USE_TLS: "true"
+        EMAIL_TIMEOUT: "15"
         REDIS_URL: redis://glitchtip-redis:6379/0
         CELERY_WORKER_AUTOSCALE: "1,3"
         ENABLE_ORGANIZATION_CREATION: "true"
@@ -271,7 +275,8 @@ accessories:
       secret:
         - DATABASE_URL:GLITCHTIP_DATABASE_URL
         - SECRET_KEY:GLITCHTIP_SECRET_KEY
-        - EMAIL_URL:GLITCHTIP_EMAIL_URL
+        - EMAIL_HOST_USER:MAILGUN_SMTP_LOGIN
+        - EMAIL_HOST_PASSWORD:MAILGUN_SMTP_PASSWORD
     proxy:
       host: glitchtip.monitoring.sykapp.com
       app_port: 8080
@@ -290,37 +295,13 @@ accessories:
     env:
       clear:
         GLITCHTIP_DOMAIN: https://glitchtip.monitoring.sykapp.com
-        DEFAULT_FROM_EMAIL: noreply@example.com
-        REDIS_URL: redis://glitchtip-redis:6379/0
-        CELERY_WORKER_AUTOSCALE: "1,3"
-      secret:
-        - DATABASE_URL:GLITCHTIP_DATABASE_URL
-        - SECRET_KEY:GLITCHTIP_SECRET_KEY
-        - EMAIL_URL:GLITCHTIP_EMAIL_URL
-
-  # GlitchTip's built-in email recipient notifies team members. This separate
-  # process sends changes from both Patient Site environments to the listed addresses.
-  patients-mail:
-    service: patients-mail
-    image: glitchtip/glitchtip:6
-    host: *server
-    cmd: python -m uptime_mail
-    files:
-      - glitchtip/uptime_mail.py:/code/uptime_mail.py:ro
-    volumes:
-      - patients_mail_state:/code/uploads
-    env:
-      clear:
-        GLITCHTIP_DOMAIN: https://glitchtip.monitoring.sykapp.com
-        UPTIME_ORG: sykpatientsv2
-        UPTIME_PROJECT: patient-site
-        # Comma-separated recipients. Each receives a separate email.
-        UPTIME_EMAIL: "tamas@hey.com"
         DEFAULT_FROM_EMAIL: Stryker Patients <no-reply@strykercdn.com>
         EMAIL_HOST: smtp.mailgun.org
         EMAIL_PORT: "587"
         EMAIL_USE_TLS: "true"
         EMAIL_TIMEOUT: "15"
+        REDIS_URL: redis://glitchtip-redis:6379/0
+        CELERY_WORKER_AUTOSCALE: "1,3"
       secret:
         - DATABASE_URL:GLITCHTIP_DATABASE_URL
         - SECRET_KEY:GLITCHTIP_SECRET_KEY

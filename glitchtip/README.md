@@ -13,41 +13,45 @@ in organization `sykpatientsv2`. The app sets the GlitchTip environment from
 
 ## Uptime
 
-GlitchTip checks each URL every minute. Each check requires valid TLS and
-HTTP 200 within ten seconds. Both homepages also check for text early in the
-page title. Only the first response chunk is available for matching, so the
-health checks rely on the status code. Two consecutive failures confirm an
-outage. The first successful check restores healthy status.
+Manage the checks and email subscriptions directly in GlitchTip. Changing
+monitors or recipients takes effect without a deployment.
 
-To create missing checks and associate them with the right environments
-after creating the project, run
+* In [Uptime Monitors](https://glitchtip.monitoring.sykapp.com/sykpatientsv2/uptime-monitors),
+  select a monitor to edit the URL, environment, frequency, timeout, expected
+  response and failure threshold. Assign new monitors to **Patient Site**.
+* In [Patient Site settings](https://glitchtip.monitoring.sykapp.com/sykpatientsv2/settings/projects/patient-site),
+  open **Project Alerts** and edit **Patient Site uptime**. Keep the uptime
+  condition enabled, the event count condition off and the email recipient
+  selected. The rule covers outages and recoveries across both environments.
+* To add a recipient, add their GlitchTip account to the
+  [organization](https://glitchtip.monitoring.sykapp.com/sykpatientsv2/settings/members)
+  and [project team](https://glitchtip.monitoring.sykapp.com/sykpatientsv2/settings/teams/sykpatientsv2/members).
+  See [account setup](../README.md#glitchtip-access) if they need an account.
+  Membership gives access to the organization. GlitchTip sends email to all
+  subscribed team members, so review subscriptions when adding people.
+* Each member controls their own **Personal Project Notifications** in Patient
+  Site settings. Turning these off mutes project email for that member without
+  removing their access. GlitchTip does not accept arbitrary email addresses
+  as alert recipients.
+
+The initial settings check each URL every minute over HTTPS with a ten-second
+timeout and require status 200. The two homepage checks also match text near
+the beginning of the response. The Rails health endpoints rely on status
+alone because GlitchTip only inspects the first response chunk. Two consecutive
+failures confirm an outage. The first successful check restores healthy status.
+
+The optional [bootstrap script](patients.py) is for an empty project only.
+It never runs during deployment. Running it manually on the live project
+could recreate monitors that you removed or moved to new URLs.
+
+Both GlitchTip web and worker use the patient site's Mailgun SMTP credentials
+for all outgoing email, including invitations and password resets. To reload
+changed credentials from the Hubcap checkout, run
 
 ```sh
-ssh root@monitoring.sykapp.com 'docker exec -i glitchtip-web ./manage.py shell' < glitchtip/patients.py
+dotenv -f ../syk/sykpatientsv2/.env kamal accessory reboot glitchtip-web
+dotenv -f ../syk/sykpatientsv2/.env kamal accessory reboot glitchtip-worker
 ```
-
-Edit existing monitors in GlitchTip. Update expected text if a page title changes.
-
-## Add uptime recipients
-
-Set `UPTIME_EMAIL` under `patients-mail` in [config/deploy.yml](../config/deploy.yml)
-to a comma-separated list, for example `"tamas@hey.com,ops@example.org"`.
-Each address gets its own down and recovery messages for both environments.
-Recipients do not need GlitchTip accounts. From the Hubcap checkout, run
-
-```sh
-dotenv -f ../syk/sykpatientsv2/.env kamal accessory reboot patients-mail
-kamal accessory logs patients-mail
-```
-
-Use `boot` on first install. Only the Mailgun SMTP login and password from
-the patient app go to this accessory. GlitchTip web and worker retain their
-own email settings. Leave native team email off to avoid duplicate alerts.
-
-The notifier polls every 20 seconds and saves state per address and monitor
-in `patients_mail_state`. New addresses receive an initial email only if a
-monitor is down. SMTP failures retry while the state differs. An outage that
-begins and ends during notifier downtime can appear only in GlitchTip history.
 
 ## Production Discord alerts
 
@@ -71,6 +75,6 @@ to the plain Discord webhook URL. Docker reads this file on the host. For
 rotation, update the file, run `kamal accessory reboot patients-errors` and
 update the SigNoz Slack notification channel to the new URL with `/slack` appended.
 
-Keep both accessory images in sync with the GlitchTip worker. They use its
-Django models and expose no ports. Run `python3 -B -m unittest discover -s test`
+Keep the notifier image in sync with the GlitchTip worker. It uses the worker’s
+Django models and exposes no ports. Run `python3 -B -m unittest discover -s test`
 for offline delivery tests.

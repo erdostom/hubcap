@@ -45,7 +45,6 @@ these concealed fields, using the names exactly:
 | `SIGNOZ_TOKENIZER_JWT_SECRET` | SigNoz JWT signing secret |
 | `GLITCHTIP_SECRET_KEY` | GlitchTip's Django signing secret |
 | `GLITCHTIP_POSTGRES_PASSWORD` | GlitchTip PostgreSQL password |
-| `GLITCHTIP_EMAIL_URL` | SMTP URL, or `consolemail://` for email written to container logs |
 
 `.kamal/secrets` generates `GLITCHTIP_DATABASE_URL` from
 `GLITCHTIP_POSTGRES_PASSWORD`. No `GLITCHTIP_DATABASE_URL` field is needed in
@@ -62,8 +61,10 @@ a suitable signing secret or database password.
 The Git-safe `.kamal/secrets` uses Kamal's native `secrets fetch` and
 `secrets extract` commands. GlitchTip containers receive `GLITCHTIP_SECRET_KEY`
 as `SECRET_KEY` and `GLITCHTIP_DATABASE_URL` as `DATABASE_URL`. PostgreSQL receives
-`GLITCHTIP_POSTGRES_PASSWORD` as `POSTGRES_PASSWORD`. Email credentials are
-injected as `EMAIL_URL` for both GlitchTip web and worker containers.
+`GLITCHTIP_POSTGRES_PASSWORD` as `POSTGRES_PASSWORD`. GlitchTip web and worker use the patient site's
+Mailgun credentials as `EMAIL_HOST_USER` and `EMAIL_HOST_PASSWORD` for all
+outbound email. Manage [uptime and subscriptions](glitchtip/README.md#uptime)
+in GlitchTip.
 
 All accessory `proxy.host` domains must have DNS A records pointing at `x-server`
 before first boot — kamal-proxy provisions Let's Encrypt certificates automatically.
@@ -79,7 +80,8 @@ ruby test/configuration_test.rb
 ### 3. Start the stack
 
 For SYK, provide `MAILGUN_SMTP_LOGIN` and `MAILGUN_SMTP_PASSWORD` from the
-patient site's private environment when starting all accessories. See
+patient site's private environment when starting or rebooting GlitchTip web,
+worker or all accessories. See
 [Patient Site](glitchtip/README.md) to provision the host's Discord webhook file
 before booting, configure uptime recipients and review the [dashboard workflow](signoz/dashboards/README.md#syk).
 
@@ -95,7 +97,7 @@ dotenv -f ../syk/sykpatientsv2/.env kamal accessory boot all
 2. `kamal proxy boot` starts kamal-proxy on ports 80 and 443 for HTTP routing and TLS.
 3. `kamal accessory boot all` starts the stack in the order defined in `config/deploy.yml` and registers the proxied accessories with kamal-proxy.
 
-Boot order: zookeeper → clickhouse-init (one-shot) → clickhouse → clickhouse-migrator (one-shot, runs the SigNoz schema migrations) → signoz → otel-collector → otel-gateway → glitchtip-db → glitchtip-redis → glitchtip-migrate → glitchtip-web → glitchtip-worker → patients-mail → patients-errors.
+Boot order: zookeeper → clickhouse-init (one-shot) → clickhouse → clickhouse-migrator (one-shot, runs the SigNoz schema migrations) → signoz → otel-collector → otel-gateway → glitchtip-db → glitchtip-redis → glitchtip-migrate → glitchtip-web → glitchtip-worker → patients-errors.
 
 Create your SigNoz account at its proxy domain. GlitchTip allows the first
 account to register even when registration is disabled. On a fresh database,
@@ -123,7 +125,7 @@ In `config/deploy.yml`, `glitchtip-web.env.clear.ENABLE_USER_REGISTRATION` is
 `"false"`. GlitchTip 6 inherits this setting for social signups too. Existing
 users can still sign in and create organizations. To reserve new organizations
 for superusers after the first, set `ENABLE_ORGANIZATION_CREATION` to `"false"`.
-Apply changes with `kamal accessory reboot glitchtip-web`.
+Apply changes with `dotenv -f ../syk/sykpatientsv2/.env kamal accessory reboot glitchtip-web`.
 
 To promote an existing account, verify who controls it, then run
 `kamal accessory exec glitchtip-web --reuse -i "./manage.py shell"`.
@@ -154,7 +156,7 @@ and the same secret names as Kamal. To run it with secrets fetched from
 ```bash
 ruby -rkamal -e '
   config = Kamal::Configuration.create_from(config_file: Pathname.new("config/deploy.yml"))
-  %w[SIGNOZ_TOKENIZER_JWT_SECRET GLITCHTIP_SECRET_KEY GLITCHTIP_POSTGRES_PASSWORD GLITCHTIP_DATABASE_URL GLITCHTIP_EMAIL_URL].each do |key|
+  %w[SIGNOZ_TOKENIZER_JWT_SECRET GLITCHTIP_SECRET_KEY GLITCHTIP_POSTGRES_PASSWORD GLITCHTIP_DATABASE_URL].each do |key|
     ENV[key] = config.secrets[key]
   end
   ENV["SECRET_KEY"] = ENV["GLITCHTIP_SECRET_KEY"]
