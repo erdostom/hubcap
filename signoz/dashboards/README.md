@@ -4,6 +4,19 @@ Store exported SigNoz dashboard definitions as `*.json` files in this directory.
 The apply script uses Ruby's standard library and targets Hubcap's pinned
 **SigNoz v0.120.0**: the dashboard document must have `"version": "v5"`.
 
+## SYK
+
+Use `bin/signoz_dashboards --syk` for a preview and add `--apply` to publish.
+This selects only `syk/*.json`, pins the host to `https://monitoring.sykapp.com`,
+and reads the Editor service account key from
+`op://Stryker/hubcap/SIGNOZ_SERVICE_ACCOUNT_API_KEY`. Provision that field
+before using the CLI. The default command and the sample use a separate target.
+
+[Patients staging](syk/sykpatientsv2-staging.json) filters HTTP server spans by
+`sykpatientsv2-staging`. It shows p90/p95/p99, traffic, 5xx responses, individual
+requests by descending duration, and routes ranked by p95. For uptime and email
+see [the GlitchTip setup](../../glitchtip/README.md).
+
 ## Sample dashboard
 
 [`sample-rails-overview.json`](sample-rails-overview.json) contains HTTP request

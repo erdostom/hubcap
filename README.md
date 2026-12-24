@@ -34,12 +34,14 @@ Keep private values in **1Password**. Install the [1Password CLI](https://develo
 and enable its desktop-app integration or sign in to your account.
 
 The `kamal secrets fetch` command in **`.kamal/secrets`** selects account
-`my.1password.com` and vault/item **`hubcap/deployment`**. Create the item with
-these five concealed fields, using the names exactly:
+`my.1password.com` and vault/item **`Stryker/hubcap`**. Create the item with
+these concealed fields, using the names exactly:
 
 | Field | Value |
 |---|---|
+| `KAMAL_REGISTRY_USERNAME` | Docker Hub account |
 | `KAMAL_REGISTRY_PASSWORD` | Docker Hub access token |
+| `SIGNOZ_USER_ROOT_PASSWORD` | Password for the configured SigNoz recovery administrator |
 | `SIGNOZ_TOKENIZER_JWT_SECRET` | SigNoz JWT signing secret |
 | `GLITCHTIP_SECRET_KEY` | GlitchTip's Django signing secret |
 | `GLITCHTIP_POSTGRES_PASSWORD` | GlitchTip PostgreSQL password |
@@ -76,21 +78,28 @@ ruby test/configuration_test.rb
 
 ### 3. Start the stack
 
-From the Hubcap checkout, run these commands in order:
+For SYK, provide `MAILGUN_SMTP_LOGIN` and `MAILGUN_SMTP_PASSWORD` from the
+patient site's private environment when starting all accessories. See
+[Patients staging](glitchtip/README.md) for the uptime checks, email recipient
+and [dashboard workflow](signoz/dashboards/README.md#syk).
+
+From the Hubcap checkout with the patient site alongside, run these commands in order
 
 ```bash
 kamal server bootstrap
 kamal proxy boot
-kamal accessory boot all
+dotenv -f ../syk/sykpatientsv2/.env kamal accessory boot all
 ```
 
 1. `kamal server bootstrap` prepares the server and installs Docker if needed. Run it once per new server.
 2. `kamal proxy boot` starts kamal-proxy on ports 80 and 443 for HTTP routing and TLS.
 3. `kamal accessory boot all` starts the stack in the order defined in `config/deploy.yml` and registers the proxied accessories with kamal-proxy.
 
-Boot order: zookeeper → clickhouse-init (one-shot) → clickhouse → clickhouse-migrator (one-shot, runs the SigNoz schema migrations) → signoz → otel-collector → otel-gateway → glitchtip-db → glitchtip-redis → glitchtip-migrate → glitchtip-web → glitchtip-worker.
+Boot order: zookeeper → clickhouse-init (one-shot) → clickhouse → clickhouse-migrator (one-shot, runs the SigNoz schema migrations) → signoz → otel-collector → otel-gateway → glitchtip-db → glitchtip-redis → glitchtip-migrate → glitchtip-web → glitchtip-worker → patients-staging-mail.
 
-Visit the SigNoz and GlitchTip proxy domains to create your accounts. `ENABLE_USER_REGISTRATION` and `ENABLE_ORGANIZATION_CREATION` under `glitchtip-web.env.clear` start as `"true"` for initial setup — set both to `"false"` afterwards and run `kamal accessory reboot glitchtip-web`.
+Create your SigNoz account at its proxy domain. GlitchTip allows the first
+account to register even when registration is disabled. On a fresh database,
+restrict access to the web domain until you have created that account.
 
 Firewall port 4318 to only accept connections from your Rails app servers. No other ports besides 80/443 need to be public.
 
@@ -107,6 +116,29 @@ kamal accessory reboot glitchtip-migrate # re-run GlitchTip DB migrations (one-s
 Bumping an image version: edit the `image:` in `config/deploy.yml`, then `kamal accessory reboot <name>` re-pulls and re-creates that container. Uploaded config files (ClickHouse XML, collector YAML, Caddyfile) are re-uploaded on every boot, so config changes just need a `reboot` too.
 
 > **Note:** do not run `kamal deploy` — Hubcap runs prebuilt images and is managed entirely through `kamal accessory` commands.
+
+### GlitchTip access
+
+In `config/deploy.yml`, `glitchtip-web.env.clear.ENABLE_USER_REGISTRATION` is
+`"false"`. GlitchTip 6 inherits this setting for social signups too. Existing
+users can still sign in and create organizations. To reserve new organizations
+for superusers after the first, set `ENABLE_ORGANIZATION_CREATION` to `"false"`.
+Apply changes with `kamal accessory reboot glitchtip-web`.
+
+To promote an existing account, verify who controls it, then run
+`kamal accessory exec glitchtip-web --reuse -i "./manage.py shell"`.
+In the Django shell, substitute the account's email and run
+
+```python
+from django.contrib.auth import get_user_model
+user = get_user_model().objects.get(email="admin@example.com", is_active=True)
+user.is_staff = user.is_superuser = True
+user.save(update_fields=["is_staff", "is_superuser"])
+```
+
+Sign in at `/admin/` on the GlitchTip domain to manage users and organizations
+across the instance. Create new users there before inviting them to an
+organization. See the [GlitchTip installation guide](https://glitchtip.com/documentation/install/).
 
 ## Cutover from the legacy docker-compose setup
 

@@ -9,13 +9,13 @@ class SignozDashboards
   OWNERSHIP_TAG = /\Ahubcap:[a-z0-9][a-z0-9_-]*\z/
   DASHBOARD_ID = /\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/i
 
-  def self.read_secret(field)
+  def self.read_secret(field, item: "hubcap/deployment")
     value, _stderr, status = Open3.capture3(
       "op", "read", "--account", "my.1password.com", "--no-newline",
-      "op://hubcap/deployment/#{field}"
+      "op://#{item}/#{field}"
     )
     unless status.success?
-      raise Error, "1Password read failed; sign in to my.1password.com and check hubcap/deployment/#{field}"
+      raise Error, "1Password read failed; sign in to my.1password.com and check #{item}/#{field}"
     end
     value
   rescue Errno::ENOENT
@@ -159,15 +159,25 @@ end
 
 if $PROGRAM_NAME == __FILE__
   begin
+    syk = ARGV.delete("--syk")
     unless ARGV.empty? || ARGV == ["--apply"]
-      raise SignozDashboards::Error, "Usage: bin/signoz_dashboards [--apply]"
+      raise SignozDashboards::Error, "Usage: bin/signoz_dashboards [--syk] [--apply]"
     end
 
+    directory = File.expand_path("../signoz/dashboards", __dir__)
+    if syk
+      directory = File.join(directory, "syk")
+      url = "https://monitoring.sykapp.com"
+      item = "Stryker/hubcap"
+    else
+      url = SignozDashboards.read_secret("SIGNOZ_URL")
+      item = "hubcap/deployment"
+    end
     dashboards = SignozDashboards.new(
-      url: SignozDashboards.read_secret("SIGNOZ_URL"),
-      api_key: SignozDashboards.read_secret("SIGNOZ_SERVICE_ACCOUNT_API_KEY")
+      url: url,
+      api_key: SignozDashboards.read_secret("SIGNOZ_SERVICE_ACCOUNT_API_KEY", item: item)
     )
-    plan = dashboards.plan(File.expand_path("../signoz/dashboards", __dir__))
+    plan = dashboards.plan(directory)
     puts "Dashboard plan:"
     plan.each { |change| puts "#{change[:action].ljust(9)} #{change[:name]}" }
     if ARGV == ["--apply"]
